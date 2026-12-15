@@ -2,7 +2,7 @@ import argparse
 import sys
 import os
 from . import __version__
-from . import doc, book, re, pentest, kg
+from . import doc, book, re, pentest, kg, ext_kb
 
 
 def main():
@@ -49,6 +49,7 @@ def main():
     re.reg_subparser(subparsers)
     pentest.reg_subparser(subparsers)
     kg.reg_subparser(subparsers)
+    ext_kb.reg_subparser(subparsers)
 
     args = parser.parse_args()
     args.func(args)
