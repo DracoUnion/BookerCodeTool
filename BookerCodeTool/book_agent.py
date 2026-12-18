@@ -103,7 +103,7 @@ class BookAgent:
         ques = render_prompt(
             PT_CLUS_PMT, 
             files='\n'.join(files),
-            limit=self.args.part_limit,
+            limit=str(self.args.part_limit),
         )
         parse_output = lambda s: parse_obj_as(
             List[PartClusResult],
