@@ -105,12 +105,25 @@ class BookAgent:
             List[PartClusResult],
             json_repair.loads(ext_code_block(s))
         )
-        parts =  self.llm.ask_chatgpt_retry(
+        parts: List[PartClusResult] = self.llm.ask_chatgpt_retry(
             ques, self.model, self.args,
             parse_output=parse_output,
         )
+        # 移除空的部分
+        parts = [pt for pt in parts if pt.files]
         for pt in parts:
             pt.files = expand_stars(pt.files, files)
+        # 检查每个部分是否超过大小
+        new_parts: List[PartClusResult] = []
+        for pt in parts:
+            if len(pt.files) > self.args.part_limit:
+                new_parts += self.cluster_parts(pt.files)
+            else:
+                new_parts.append(pt)
+        parts = new_parts
+        # 统一序号
+        for i, pt in enumerate(parts):
+            pt.no = i + 1
         write_yaml_model(cache_fname, parts)
         return parts
 
