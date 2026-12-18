@@ -100,7 +100,11 @@ class BookAgent:
         )
         r = read_yaml_model(cache_fname, List[PartClusResult])
         if r: return r
-        ques = render_prompt(PT_CLUS_PMT, files='\n'.join(files))
+        ques = render_prompt(
+            PT_CLUS_PMT, 
+            files='\n'.join(files),
+            limit=self.args.part_limit,
+        )
         parse_output = lambda s: parse_obj_as(
             List[PartClusResult],
             json_repair.loads(ext_code_block(s))
