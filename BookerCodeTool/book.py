@@ -699,4 +699,5 @@ def reg_subparser(subparsers):
     book_parser.add_argument("-co", "--check-outline", action='store_true', help="是否校验大纲")
     book_parser.add_argument("-cd", "--check-detail", action='store_true', help="是否校验详情")
     book_parser.add_argument("-cb", "--check-body", action='store_true', help="是否校验正文")
+    book_parser.add_argument("-pl", "--part-limit", type=int, default=150, help="部分大小")
     book_parser.set_defaults(func=book_check)
