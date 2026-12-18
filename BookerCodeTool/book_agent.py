@@ -90,6 +90,16 @@ class BookAgent:
         )
         for pt in parts:
             pt.files = expand_stars(pt.files, files)
+        # 拆小超长部分：递归再聚类到 ≤ part_limit（与 cluster_parts 保持一致）
+        new_parts: List[PartClusResult] = []
+        for pt in parts:
+            if len(pt.files) > self.args.part_limit:
+                new_parts += self.cluster_parts(pt.files)
+            else:
+                new_parts.append(pt)
+        parts = new_parts
+        for i, pt in enumerate(parts):
+            pt.no = i + 1
         write_yaml_model(cache_fname, parts)
         return parts
 
