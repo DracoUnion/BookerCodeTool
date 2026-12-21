@@ -160,7 +160,7 @@ class BookAgent:
                 ques = render_prompt(
                     CLS_FUNC_EXT_PMT,
                     fname=fname, code=chunk,
-                    start=str(start_line)
+                    start_line=str(start_line)
                 )
                 chunk_res: ClsFuncExtResult =  self.llm.ask_chatgpt_retry(
                     ques, self.model, self.args,
