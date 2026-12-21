@@ -303,15 +303,15 @@ class BookCheckOrchestrator(BookMixin):
             return
         outline_chs = sum([pt.chapters for pt in outline], [])
         code_desc_fnames = [
-            path.join(self.asset_dir, f) 
+            path.join(self.asset_dir, f)
             for f in os.listdir(self.asset_dir)
             if re.search(r'_desc\.yaml$', f)
         ]
-        code_desc = [
-            read_yaml_model(f, CodeDescItemResult)
-            for f in code_desc_fnames
-        ]
-        code_desc = list(filter(None, code_desc))
+        code_desc: List[CodeDescItemResult] = []
+        for f in code_desc_fnames:
+            desc_list = read_yaml_model(f, List[CodeDescItemResult])
+            if desc_list:
+                code_desc.extend(desc_list)
         if not code_desc:
             logger.fatal(f'[1] 源码描述加载失败')
             return
