@@ -371,34 +371,43 @@ class BookOrchestrator(BookMixin):
 
     # ── 步骤 2：生成源码文件描述 ──────────────────────────
 
-    def _tr_gen_code_desc(self, fname: str, idx: int) -> Tuple[int, CodeDescItemResult]:
+    def _tr_gen_code_desc(self, fname: str, idx: int) -> Tuple[int, List[CodeDescItemResult]]:
         logger.info(f'[2] 生成描述 {fname}')
         desc_fname = path.join(
             self.asset_dir,
             fname.replace('/', '----') + '_desc.yaml'
         )
-        desc = read_yaml_model(desc_fname, CodeDescItemResult)
-        if desc is None:
+        desc_list = read_yaml_model(desc_fname, List[CodeDescItemResult])
+        if desc_list is None:
             code = self._read_code(fname)
-            desc = self.agent.gen_code_desc(fname, code)
-            desc = CodeDescItemResult(file=fname, **desc.dict())
-            write_yaml_model(desc_fname, desc)
-        return idx, desc
+            chunk_results = self.agent.gen_code_desc(fname, code)
+            desc_list = []
+            for chunk_idx, chunk_res in enumerate(chunk_results):
+                if len(chunk_results) == 1:
+                    virtual_fname = fname
+                else:
+                    virtual_fname = f'{fname}#{chunk_idx}'
+                desc_list.append(
+                    CodeDescItemResult(file=virtual_fname, **chunk_res.dict())
+                )
+            write_yaml_model(desc_fname, desc_list)
+        return idx, desc_list
 
     def step_gen_code_desc(self, fnames: List[str]) -> List[CodeDescItemResult]:
         logger.info('[2] 生成源码文件描述')
-        code_desc = [None for _ in fnames]
+        # 扁平化后的虚拟文件元数据列表：[CodeDescItemResult(file='a.py#0', ...), ...]
+        code_desc: List[CodeDescItemResult] = []
 
         def res_callback(tpl):
-            idx, code_desc_i = tpl
-            code_desc[idx] = code_desc_i
+            idx, desc_list = tpl
+            code_desc.extend(desc_list)
         for i, f in enumerate(tqdm(fnames)):
             h = self.pool.submit(
                 self._tr_gen_code_desc, f, i)
             self.hdls.append(h)
             if len(self.hdls) > self.args.threads:
                 self._collect_hdls(res_callback)
-        
+
         self._collect_hdls(res_callback)
         return code_desc
 
@@ -642,6 +651,9 @@ class BookOrchestrator(BookMixin):
 
         # 2. 生成源码文件描述
         code_desc = self.step_gen_code_desc(fnames)
+        # 提取虚拟文件列表（保持首次出现顺序，去重）
+        virtual_fnames = list(dict.fromkeys(d.file for d in code_desc))
+
         code_desc_nocode = copy.deepcopy(code_desc)
         for d in code_desc_nocode:
             for c in d.classes:
@@ -650,10 +662,10 @@ class BookOrchestrator(BookMixin):
             for f in d.funcs:
                 f.code = []
 
-        # 3a 划分部分
-        parts = self.step_clus_part(fnames)
+        # 3a 划分部分（按虚拟文件聚类）
+        parts = self.step_clus_part(virtual_fnames)
 
-        # 3. 生成大纲
+        # 3. 生成大纲（parts 里的文件已是虚拟文件名，nodes.src 引用虚拟文件名）
         outline = self.step_gen_outline(parts, code_desc_nocode)
 
         # 4. 生成细纲

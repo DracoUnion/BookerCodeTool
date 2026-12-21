@@ -141,14 +141,21 @@ class BookAgent:
         write_yaml_model(cache_fname, parts)
         return parts
 
-    def gen_code_desc(self, fname: str, code: str) -> ClsFuncExtResult:
-        """根据源码提取类、方法和全局函数描述。"""
+    def gen_code_desc(self, fname: str, code: str) -> List[ClsFuncExtResult]:
+        """根据源码提取类、方法和全局函数描述。
+
+        每个分块产出一个独立的 ClsFuncExtResult，不再将多个分块合并为一个大包。
+        相邻分块之间对重复符号（类名/函数名+行号）做去重。
+        调用方可根据返回列表下标构造虚拟文件名 {fname}#{chunk_idx}。
+        """
+        results: List[ClsFuncExtResult] = []
         parse_output = lambda s: ClsFuncExtResult(
             **json_repair.loads(ext_code_block(s))
         )
-        res = ClsFuncExtResult(desc="", classes=[], funcs=[])
         step = self.args.code_limit - self.args.code_overlap
         start_line = 1
+        seen_symbols: set = set()
+        chunk_idx = 0
         for i in range(0, len(code), step):
             chunk = code[i: i + self.args.code_limit]
             cache_fname = path.join(
@@ -162,16 +169,32 @@ class BookAgent:
                     fname=fname, code=chunk,
                     start_line=str(start_line)
                 )
-                chunk_res: ClsFuncExtResult =  self.llm.ask_chatgpt_retry(
+                chunk_res: ClsFuncExtResult = self.llm.ask_chatgpt_retry(
                     ques, self.model, self.args,
                     parse_output=parse_output,
                 )
                 write_yaml_model(cache_fname, chunk_res)
-            res.desc += chunk_res.desc
-            res.classes += chunk_res.classes
-            res.funcs += chunk_res.funcs
+
+            # 相邻块去重：按符号名+行号去重，避免同一符号在多个块中重复出现
+            deduped_classes = []
+            for c in chunk_res.classes:
+                key = (c.name,)
+                if key not in seen_symbols:
+                    seen_symbols.add(key)
+                    deduped_classes.append(c)
+            deduped_funcs = []
+            for f in chunk_res.funcs:
+                key = (f.name, f.line)
+                if key not in seen_symbols:
+                    seen_symbols.add(key)
+                    deduped_funcs.append(f)
+            chunk_res.classes = deduped_classes
+            chunk_res.funcs = deduped_funcs
+
+            results.append(chunk_res)
             start_line += chunk.count('\n')
-        return res
+            chunk_idx += 1
+        return results
 
     def gen_outline(
         self, fnames: List[str], code_desc: List[CodeDescItemResult], readme: str,
