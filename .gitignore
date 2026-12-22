@@ -74,3 +74,6 @@ dmypy.json
 *_book/
 *_code2book/
 re_project/
+gba2godot_out/
+_gt_*/
+_test_rom.gba

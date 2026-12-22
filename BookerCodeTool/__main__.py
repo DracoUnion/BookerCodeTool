@@ -3,7 +3,7 @@ import sys
 import logging
 import os
 from . import __version__
-from . import doc, book, re, pentest, kg, ext_kb
+from . import doc, book, re, pentest, kg, ext_kb, gba2godot
 
 
 
@@ -76,6 +76,7 @@ def main():
     pentest.reg_subparser(subparsers)
     kg.reg_subparser(subparsers)
     ext_kb.reg_subparser(subparsers)
+    gba2godot.reg_subparser(subparsers)
 
     args = parser.parse_args()
     setup_debug_logging(args)
