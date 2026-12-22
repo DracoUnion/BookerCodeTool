@@ -149,9 +149,35 @@ class BookAgent:
         调用方可根据返回列表下标构造虚拟文件名 {fname}#{chunk_idx}。
         """
         results: List[ClsFuncExtResult] = []
-        parse_output = lambda s: parse_obj_as(
-            ClsFuncExtResult, json_repair.loads(ext_code_block(s))
-        )
+
+        def parse_output(s):
+            data = json_repair.loads(ext_code_block(s))
+            if isinstance(data, list):
+                # LLM 偶尔把结果包成数组，或漏掉外层对象、只输出 classes/funcs 数组。
+                # 统一归一化为单个 ClsFuncExtResult 结构再解析，避免 model_type 报错。
+                items = [it for it in data if isinstance(it, dict)]
+                first = items[0] if items else {}
+                if any(k in first for k in ("classes", "funcs")):
+                    # 元素是完整的分块对象（可能多个）：合并
+                    descs, classes, funcs = [], [], []
+                    for it in items:
+                        d = it.get("desc")
+                        if d:
+                            descs.append(str(d))
+                        classes.extend(it.get("classes") or [])
+                        funcs.extend(it.get("funcs") or [])
+                    data = {"desc": "\n".join(descs), "classes": classes, "funcs": funcs}
+                elif "methods" in first:
+                    # 只输出了 classes 数组
+                    data = {"desc": "", "classes": items, "funcs": []}
+                elif "code" in first or "line" in first:
+                    # 只输出了 funcs 数组
+                    data = {"desc": "", "classes": [], "funcs": items}
+                else:
+                    # 兜底：按 classes 数组处理
+                    data = {"desc": "", "classes": items, "funcs": []}
+            return parse_obj_as(ClsFuncExtResult, data)
+
         step = self.args.code_limit - self.args.code_overlap
         start_line = 1
         seen_symbols: set = set()
