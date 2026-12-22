@@ -246,7 +246,7 @@ class BookCheckOrchestrator(BookMixin):
     ):
         idx = int(re.search(r'article_(\d+)\.md', body_fname).group(1)) - 1
         logger.info(f'[3] 校验正文 {idx+1}')
-        body = open(body_fname, encoding='utf8').read()
+        body = open(body_fname, encoding='utf8', errors='ignore').read()
         if not body:
             logger.warn(f'[3] 正文 {idx+1} 加载失败')
             return
@@ -358,7 +358,7 @@ class BookOrchestrator(BookMixin):
         return fnames
 
     def _read_code(self, fname: str) -> str:
-        return open(path.join(self.args.dir, fname), encoding='utf8').read()
+        return open(path.join(self.args.dir, fname), encoding='utf8', errors='ignore').read()
 
     def _read_code_dict(self, fnames: List[str]) -> dict:
         return {f: self._read_code(f) for f in fnames}
@@ -455,7 +455,7 @@ class BookOrchestrator(BookMixin):
             d for d in code_desc 
             if d.file in part_fnames_set
         ]
-        readme = open(path.join(self.args.dir, 'README.md'), encoding='utf8').read()
+        readme = open(path.join(self.args.dir, 'README.md'), encoding='utf8', errors='ignore').read()
         outline = self.agent.gen_outline(part_fnames, part_code_desc, readme)
 
         # 校验源码文件完整覆盖

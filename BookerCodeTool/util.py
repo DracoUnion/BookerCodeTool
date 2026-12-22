@@ -55,7 +55,7 @@ def epub2html_pandoc(epub):
     ofname = fname[:-5] + '.html'
     open(fname, 'wb').write(epub)
     subp.Popen(['pandoc', fname, '-o', ofname]).communicate()
-    html = open(ofname, encoding='utf8').read()
+    html = open(ofname, encoding='utf8', errors='ignore').read()
     os.remove(fname)
     os.remove(ofname)
     return html
@@ -156,7 +156,7 @@ def write_ds_file(fname, ds):
 
 def read_ds_file(fname):
     ext = extname(fname).lower()
-    data = open(fname, encoding='utf8').read()
+    data = open(fname, encoding='utf8', errors='ignore').read()
     if ext == 'yaml':
         ds = yaml.safe_load(data)
     elif ext == 'json':
@@ -281,7 +281,7 @@ def read_text(fname: str) -> str:
     """以 UTF-8 读取 fname 的文本内容。"""
     if not path.isfile(fname):
         return None
-    text = open(fname, encoding='utf8').read()
+    text = open(fname, encoding='utf8', errors='ignore').read()
     chs = set(text)
     # 避免读取损坏的数据
     if len(chs) == 1 and '\x00' in chs:

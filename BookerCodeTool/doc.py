@@ -54,7 +54,7 @@ class DocOrchestrator:
             return
 
         logger.info(fname)
-        code = open(fname, encoding='utf8').read()
+        code = open(fname, encoding='utf8', errors='ignore').read()
 
         logger.info('[1] 处理大纲')
         ovvw = self.agent.gen_overview(code)

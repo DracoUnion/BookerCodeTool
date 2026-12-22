@@ -343,7 +343,7 @@ class ExtKbOrchestrator:
         if force or not os.path.isfile(out_path):
             return False
         try:
-            data = json.load(open(out_path, encoding='utf8'))
+            data = json.load(open(out_path, encoding='utf8', errors='ignore'))
         except Exception:
             return False
         src = data.get('source', {})
