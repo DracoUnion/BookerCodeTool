@@ -149,8 +149,8 @@ class BookAgent:
         调用方可根据返回列表下标构造虚拟文件名 {fname}#{chunk_idx}。
         """
         results: List[ClsFuncExtResult] = []
-        parse_output = lambda s: ClsFuncExtResult(
-            **json_repair.loads(ext_code_block(s))
+        parse_output = lambda s: parse_obj_as(
+            ClsExtResult, json_repair.loads(ext_code_block(s))
         )
         step = self.args.code_limit - self.args.code_overlap
         start_line = 1
