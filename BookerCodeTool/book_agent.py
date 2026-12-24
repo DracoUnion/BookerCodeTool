@@ -32,6 +32,7 @@ from .util import (
     write_yaml_model,
     read_text,
     write_text,
+    json_dump_model,
 )
 
 from .openai import logger as oai_logger
@@ -78,7 +79,7 @@ class BookAgent:
             PT_FIX_PMT,
             files='\n'.join(files),
             problem=problem,
-            parts=self._json_dump(parts),
+            parts=json_dump_model(parts),
         )
         parse_output = lambda s: parse_obj_as(
             List[PartClusResult],
@@ -236,7 +237,7 @@ class BookAgent:
         ques = render_prompt(
             OUTLINE_PMT,
             struct=fnames_li,
-            code_desc=self._json_dump(code_desc),
+            code_desc=json_dump_model(code_desc),
             readme=readme,
         )
         parse_output = lambda s: parse_obj_as(
@@ -268,9 +269,9 @@ class BookAgent:
         ques = render_prompt(
             OUTLINE_FIX_PMT,
             struct=fnames_li,
-            code_desc=self._json_dump(code_desc),
+            code_desc=json_dump_model(code_desc),
             readme=readme,
-            outline=self._json_dump(outline),
+            outline=json_dump_model(outline),
             problem=problem,
         )
         parse_output = lambda s: parse_obj_as(
@@ -304,10 +305,10 @@ class BookAgent:
         ques = render_prompt(
             SRC_ANLS_DETAIL_PMT,
             i=str(idx + 1),
-            outline_curr=self._json_dump(outline_curr),
-            outline_prev=self._json_dump(outline_prev),
-            outline_next=self._json_dump(outline_next),
-            code_desc=self._json_dump(code_desc),
+            outline_curr=json_dump_model(outline_curr),
+            outline_prev=json_dump_model(outline_prev),
+            outline_next=json_dump_model(outline_next),
+            code_desc=json_dump_model(code_desc),
         )
         parse_output = lambda s: SrcAnlsDetailResult(
             **json_repair.loads(ext_code_block(s))
@@ -337,11 +338,11 @@ class BookAgent:
         ques = render_prompt(
             REST_DETAIL_PMT,
             detail=detail.json(),
-            outline_curr=self._json_dump(outline_curr),
-            outline_prev=self._json_dump(outline_prev),
-            outline_next=self._json_dump(outline_next),
+            outline_curr=json_dump_model(outline_curr),
+            outline_prev=json_dump_model(outline_prev),
+            outline_next=json_dump_model(outline_next),
             i=str(idx + 1),
-            code_desc=self._json_dump(code_desc),
+            code_desc=json_dump_model(code_desc),
         )
         parse_output = lambda s: RestDetailResult(
             **json_repair.loads(ext_code_block(s))
@@ -371,11 +372,11 @@ class BookAgent:
         ques = render_prompt(
             DETAIL_FIX_PMT,
             i=str(idx + 1),
-            outline_curr=self._json_dump(outline_curr),
-            outline_prev=self._json_dump(outline_prev),
-            outline_next=self._json_dump(outline_next),
+            outline_curr=json_dump_model(outline_curr),
+            outline_prev=json_dump_model(outline_prev),
+            outline_next=json_dump_model(outline_next),
             detail=detail.json(),
-            code_desc=self._json_dump(code_desc),
+            code_desc=json_dump_model(code_desc),
             problem=problem,
         )
         parse_output = lambda s: Detail(
@@ -403,9 +404,9 @@ class BookAgent:
         if r: return r
         ques = render_prompt(
             BODY_PMT,
-            detail=self._json_dump(detail),
-            outline=self._json_dump(outline_chs),
-            code_desc=self._json_dump(code_desc),
+            detail=json_dump_model(detail),
+            outline=json_dump_model(outline_chs),
+            code_desc=json_dump_model(code_desc),
             i=str(idx + 1),
         )
         res = self.llm.ask_chatgpt_retry(
@@ -452,7 +453,7 @@ class BookAgent:
             detail=detail_str,
             body=body,
             comment=comment,
-            code_desc=self._json_dump(code_desc),
+            code_desc=json_dump_model(code_desc),
         )
         res = self.llm.ask_chatgpt_retry(
             ques, self.model, self.args,
@@ -460,18 +461,6 @@ class BookAgent:
         )
         write_text(cache_fname, res)
         return res
-
-    @staticmethod
-    def _json_dump(obj) -> str:
-        if isinstance(obj, BaseModel):
-            obj = obj.model_dump()
-        elif isinstance(obj, list):
-            obj = [
-                it.dict() if isinstance(it, BaseModel) else it
-                for it in obj
-            ]
-        return json.dumps(obj, ensure_ascii=False, indent=2)
-
 
 class BookCheckAgent(BookAgent):
 
