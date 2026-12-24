@@ -56,7 +56,7 @@ class ReTools(ToolsMixin):
         super(ToolsMixin, self).__init__()
         self.llm = OpenAIClient.from_args(args)
         self.args = args
-        self.model = getattr(args, 'model', '')
+        self.model = getattr(args, 'oai_model', '')
         self.retry = getattr(args, 'retry', 3)
         self.temperature = getattr(args, 'temp', 0.0)
         self.max_tokens = getattr(args, 'max_tokens', 4000)
