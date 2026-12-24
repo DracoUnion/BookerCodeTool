@@ -443,10 +443,22 @@ REST_DETAIL_PMT = '''
 }
 ```
 
-## 大纲
+## 本章大纲
 
 ```
-{outline}
+{outline_curr}
+```
+
+## 前章大纲
+
+```
+{outline_prev}
+```
+
+## 后章大纲
+
+```
+{outline_next}
 ```
 
 ## 细纲的源码解析部分
