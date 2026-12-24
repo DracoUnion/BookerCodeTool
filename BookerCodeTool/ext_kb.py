@@ -266,7 +266,7 @@ class ExtKbOrchestrator:
     def __init__(self, args):
         self.args = args
         self.agent = ExtKbAgent(args)
-        self.model = args.model
+        self.model = args.oai_model
         self.pool = ThreadPoolExecutor(max_workers=max(1, args.max_workers))
 
     # ── 文件发现与输出路径 ─────────────────────────────────

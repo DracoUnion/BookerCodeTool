@@ -58,7 +58,7 @@ class BookAgent:
     """封装所有 LLM 调用，每个方法对应一个独立的 prompt 调用。"""
 
     def __init__(self, args):
-        self.model = args.model
+        self.model = args.oai_model
         self.args = args
         self.pj_dir = path.abspath(args.dir) + '_book'
         self.asset_dir = path.join(self.pj_dir, 'asset')

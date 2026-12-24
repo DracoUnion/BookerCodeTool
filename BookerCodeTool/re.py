@@ -105,7 +105,7 @@ class ReOrchestrator:
         )
 
         final: ReFinalReport = self.llm.call_llm_with_toolcall_retry(
-            msgs, self.args.model,
+            msgs, self.args.oai_model,
             self.tools.get_tool_defs(),
             self.tools.get_tool_dict(),
             tool_finish_name='tool_finish',

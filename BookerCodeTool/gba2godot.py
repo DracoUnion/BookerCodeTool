@@ -165,7 +165,7 @@ class Gba2GodotOrchestrator:
             f'{self.tools.max_retry}。接近上限时优先收敛并调用 tool_finish。）'
         )
         final: Gba2GodotReport = self.llm.call_llm_with_toolcall_retry(
-            msgs, self.args.model,
+            msgs, self.args.oai_model,
             self.tools.get_tool_defs(),
             self.tools.get_tool_dict(),
             tool_finish_name='tool_finish',

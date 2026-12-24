@@ -31,7 +31,7 @@ class ExtKbAgent:
 
     def __init__(self, args):
         self.args = args
-        self.model = args.model
+        self.model = args.oai_model
         self.prompt_version = EXT_KB_PROMPT_VERSION
         self.llm = OpenAIClient.from_args(args)
 
