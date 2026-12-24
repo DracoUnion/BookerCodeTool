@@ -541,7 +541,14 @@ class BookOrchestrator(BookMixin):
             code_desc_ch,
         )
         # 剩余部分
-        rest_result = self.agent.gen_rest_detail(idx, src_anls_result, outline_chs, code_desc_ch)
+        rest_result = self.agent.gen_rest_detail(
+            idx, 
+            src_anls_result, 
+            outline_chs[idx],
+            None if idx == 0 else outline_chs[idx - 1], 
+            None if idx == len(outline_chs) - 1 else outline_chs[idx + 1],
+            code_desc_ch
+        )
         detail = Detail(no=idx+1, **src_anls_result.dict(), **rest_result.dict())
 
         for _ in range(self.args.check):
