@@ -289,20 +289,24 @@ class BookAgent:
 
     def gen_src_anls_detail(
         self, idx: int, 
-        outline_chs: List[OutlineChapterResult], 
+        outline_curr: OutlineChapterResult, 
+        outline_prev: OutlineChapterResult, 
+        outline_next: OutlineChapterResult, 
         code_desc: List[CodeDescItemResult],
     ) -> SrcAnlsDetailResult:
         """生成第 idx 章细纲的源码解析部分。"""
         cache_fname = path.join(
             self.asset_dir,
-            'detail_src_' + gen_objs_md5(idx, outline_chs, code_desc) + '.yaml'
+            'detail_src_' + gen_objs_md5(idx, outline_curr, code_desc) + '.yaml'
         )
         r = read_yaml_model(cache_fname, SrcAnlsDetailResult)
         if r: return r
         ques = render_prompt(
             SRC_ANLS_DETAIL_PMT,
             i=str(idx + 1),
-            outline=self._json_dump(outline_chs),
+            outline_curr=self._json_dump(outline_curr),
+            outline_prev=self._json_dump(outline_prev),
+            outline_next=self._json_dump(outline_next),
             code_desc=self._json_dump(code_desc),
         )
         parse_output = lambda s: SrcAnlsDetailResult(

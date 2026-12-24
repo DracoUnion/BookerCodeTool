@@ -533,7 +533,13 @@ class BookOrchestrator(BookMixin):
         code_desc_ch = self._code_desc_ch_outline(outline_chs[idx], code_desc)
         total_funcs = self._code_descs_total_funcs(code_desc_ch)
         # 源码解析部分
-        src_anls_result = self.agent.gen_src_anls_detail(idx, outline_chs, code_desc_ch)
+        src_anls_result = self.agent.gen_src_anls_detail(
+            idx, 
+            outline_chs[idx],
+            None if idx == 0 else outline_chs[idx - 1], 
+            None if idx == len(outline_chs) - 1 else outline_chs[idx + 1],
+            code_desc_ch,
+        )
         # 剩余部分
         rest_result = self.agent.gen_rest_detail(idx, src_anls_result, outline_chs, code_desc_ch)
         detail = Detail(no=idx+1, **src_anls_result.dict(), **rest_result.dict())
