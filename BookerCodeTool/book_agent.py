@@ -355,21 +355,25 @@ class BookAgent:
 
     def fix_detail(
         self, idx: int, detail: Detail, 
-        outline_chs: List[OutlineChapterResult],
+        outline_curr: OutlineChapterResult, 
+        outline_prev: OutlineChapterResult, 
+        outline_next: OutlineChapterResult, 
         code_desc: List[CodeDescItemResult], 
         problem: str,
     ) -> Detail:
         """校验细纲未覆盖所有函数时，补充缺少的函数重写细纲。"""
         cache_fname = path.join(
             self.asset_dir,
-            'detail_fix_' + gen_objs_md5(idx, detail, outline_chs, code_desc, problem) + '.yaml'
+            'detail_fix_' + gen_objs_md5(idx, detail, outline_curr, code_desc, problem) + '.yaml'
         )
         r = read_yaml_model(cache_fname, Detail)
         if r: return r
         ques = render_prompt(
             DETAIL_FIX_PMT,
             i=str(idx + 1),
-            outline=self._json_dump(outline_chs),
+            outline_curr=self._json_dump(outline_curr),
+            outline_prev=self._json_dump(outline_prev),
+            outline_next=self._json_dump(outline_next),
             detail=detail.json(),
             code_desc=self._json_dump(code_desc),
             problem=problem,
