@@ -532,22 +532,20 @@ class BookOrchestrator(BookMixin):
         
         code_desc_ch = self._code_desc_ch_outline(outline_chs[idx], code_desc)
         total_funcs = self._code_descs_total_funcs(code_desc_ch)
+        outline_curr = outline_chs[idx]
+        outline_prev = None if idx == 0 else outline_chs[idx - 1], 
+        outline_next = None if idx == len(outline_chs) - 1 else outline_chs[idx + 1],
+
         # 源码解析部分
         src_anls_result = self.agent.gen_src_anls_detail(
-            idx, 
-            outline_chs[idx],
-            None if idx == 0 else outline_chs[idx - 1], 
-            None if idx == len(outline_chs) - 1 else outline_chs[idx + 1],
-            code_desc_ch,
+            idx, outline_curr, outline_prev, 
+            outline_next, code_desc_ch,
         )
         # 剩余部分
         rest_result = self.agent.gen_rest_detail(
-            idx, 
-            src_anls_result, 
-            outline_chs[idx],
-            None if idx == 0 else outline_chs[idx - 1], 
-            None if idx == len(outline_chs) - 1 else outline_chs[idx + 1],
-            code_desc_ch
+            idx,  src_anls_result, 
+            outline_curr, outline_prev, 
+            outline_next, code_desc_ch,
         )
         detail = Detail(no=idx+1, **src_anls_result.dict(), **rest_result.dict())
 
@@ -557,7 +555,11 @@ class BookOrchestrator(BookMixin):
                 logger.info(f'[4] 细纲 {idx+1} 校验通过')
                 break
             logger.warn(f'[4] 细纲 {idx+1} 校验失败：\n{prob}')
-            detail = self.agent.fix_detail(idx, detail, outline_chs, code_desc_ch, prob)
+            detail = self.agent.fix_detail(
+                idx, detail, outline_curr, 
+                outline_prev, outline_next, 
+                code_desc_ch, prob, 
+            )
 
         write_yaml_model(detail_fname, detail)
         return idx, detail
