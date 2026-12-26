@@ -9,5 +9,6 @@ pillow
 tqdm
 pyturndown
 ctx-compact
+pyarrow
 idapro
 x64dbg-automate
