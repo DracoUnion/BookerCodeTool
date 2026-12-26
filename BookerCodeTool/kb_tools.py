@@ -163,8 +163,9 @@ class KbMixin:
     # ════════════════════════════════════════════════════════════════════
 
     def _kb_init(self, args: Any) -> None:
+        explicit_index = getattr(args, "kb_index", None) or None
         self.kb_index_path = (
-            getattr(args, "kb_index", None)
+            explicit_index
             or os.environ.get("KB_INDEX_PATH")
             or DEFAULT_INDEX_PATH
         )
@@ -190,7 +191,14 @@ class KbMixin:
             except Exception as ex:
                 logger.warning("打开知识库索引失败：%s", ex)
             return
-        # 索引不存在：读取包内 asset/ 目录，立即构建并保存到临时目录
+        # 索引不存在
+        if explicit_index:
+            # 用户显式指定了不存在的索引路径，不自动构建，降级返回空
+            logger.warning("知识库索引不存在：%s，tool_kb_* 将降级返回空",
+                           self.kb_index_path)
+            return
+        # 用户未指定索引路径：自动从包内 asset/ 构建到临时目录，
+        # 若临时索引已存在则复用，不重复构建
         tmp_index = self._build_index_from_asset()
         if tmp_index and path.exists(tmp_index):
             self.kb_index_path = tmp_index
@@ -226,6 +234,9 @@ class KbMixin:
         tmp_root = path.join(os.environ.get("TMP", tempfile.gettempdir()), "code-tool-pentest")
         os.makedirs(tmp_root, exist_ok=True)
         out = path.join(tmp_root, "kb.sqlite")
+        if path.exists(out):
+            logger.info("临时知识库索引已存在，复用：%s", out)
+            return out
         try:
             from .kb_index import build
             res = build(asset_dir=asset_dir, out=out, rebuild=True)
