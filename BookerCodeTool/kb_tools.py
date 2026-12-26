@@ -210,8 +210,10 @@ class KbMixin:
         返回索引文件路径，或 None（asset/ 缺失或构建失败）。
         """
         candidates = [
+            # 首选：包内 asset/（实际资产所在，如 BookerCodeTool/asset/）
+            path.abspath(path.join(path.dirname(__file__), "asset")),
+            # 兜底：仓库根 asset/（任务书约定位置）
             path.abspath(path.join(path.dirname(path.dirname(__file__)), "asset")),
-            path.abspath(path.join(path.dirname(__file__), "..", "asset")),
         ]
         asset_dir = None
         for c in candidates:
