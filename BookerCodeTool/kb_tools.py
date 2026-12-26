@@ -23,6 +23,7 @@ import logging
 import os
 import re
 import sqlite3
+import tempfile
 from os import path
 from typing import Any, Dict, List, Optional, Set, Tuple
 
@@ -180,18 +181,59 @@ class KbMixin:
         if self.kb_disabled:
             logger.warning("知识库工具已通过 --kb-disable 禁用")
             return
-        if not path.exists(self.kb_index_path):
-            logger.warning("知识库索引不存在：%s，tool_kb_* 将降级返回空",
-                           self.kb_index_path)
+        if path.exists(self.kb_index_path):
+            try:
+                self._kb_conn = sqlite3.connect(
+                    f"file:{self.kb_index_path}?mode=ro", uri=True)
+                self._kb_conn.row_factory = sqlite3.Row
+                self.kb_available = True
+            except Exception as ex:
+                logger.warning("打开知识库索引失败：%s", ex)
             return
+        # 索引不存在：读取包内 asset/ 目录，立即构建并保存到临时目录
+        tmp_index = self._build_index_from_asset()
+        if tmp_index and path.exists(tmp_index):
+            self.kb_index_path = tmp_index
+            try:
+                self._kb_conn = sqlite3.connect(
+                    f"file:{tmp_index}?mode=ro", uri=True)
+                self._kb_conn.row_factory = sqlite3.Row
+                self.kb_available = True
+                logger.info("已从包内 asset/ 构建知识库索引：%s", tmp_index)
+            except Exception as ex:
+                logger.warning("打开临时知识库索引失败：%s", ex)
+
+    def _build_index_from_asset(self) -> Optional[str]:
+        """从包内 asset/ 目录构建知识库索引到临时目录。
+
+        临时目录取 $env:TMP/code-tool-pentest，索引保存为 kb.sqlite。
+        返回索引文件路径，或 None（asset/ 缺失或构建失败）。
+        """
+        candidates = [
+            path.abspath(path.join(path.dirname(path.dirname(__file__)), "asset")),
+            path.abspath(path.join(path.dirname(__file__), "..", "asset")),
+        ]
+        asset_dir = None
+        for c in candidates:
+            if path.isdir(c):
+                asset_dir = c
+                break
+        if asset_dir is None:
+            logger.warning("未发现包内 asset/ 目录，知识库工具将降级返回空")
+            return None
+        tmp_root = path.join(os.environ.get("TMP", tempfile.gettempdir()), "code-tool-pentest")
+        os.makedirs(tmp_root, exist_ok=True)
+        out = path.join(tmp_root, "kb.sqlite")
         try:
-            self._kb_conn = sqlite3.connect(
-                f"file:{self.kb_index_path}?mode=ro", uri=True)
-            self._kb_conn.row_factory = sqlite3.Row
-            self.kb_available = True
+            from .kb_index import build
+            res = build(asset_dir=asset_dir, out=out, rebuild=True)
+            if res.get("ok"):
+                logger.info("从包内 asset/ 构建知识库索引到临时目录：%s", out)
+                return out
+            logger.warning("从包内 asset/ 构建知识库索引失败：%s", res)
         except Exception as ex:
-            logger.warning("打开知识库索引失败：%s", ex)
-            self.kb_available = False
+            logger.exception("从包内 asset/ 构建知识库索引时出错：%s", ex)
+        return None
 
     # ════════════════════════════════════════════════════════════════════
     # 内部帮助
