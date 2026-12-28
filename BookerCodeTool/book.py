@@ -100,29 +100,33 @@ class BookMixin:
         return prob
 
     @staticmethod
-    def _code_desc_ch_outline(outline: OutlineChapterResult, code_desc: List[CodeDescItemResult]):
-        code_fnames = [
-            f for pt in outline.nodes
+    def strip_vsuff(name: str) -> str:
+        """去掉虚拟文件名的 #chunk_idx 后缀，还原原始素材名。"""
+        return name.rsplit('#', 1)[0] if '#' in name else name
+
+    @staticmethod
+    def _code_desc_in_outline(outline: OutlineChapterResult, code_desc: List[CodeDescItemResult]):
+        code_fnames = {
+            __class__.strip_vsuff(f) 
+            for pt in outline.nodes
             for f in pt.src
-        ]
-        code_fname_set = set(code_fnames)
+        }
         code_desc_ch = [
             d for d in code_desc 
-            if d.file in code_fname_set
+            if __class__.strip_vsuff(d.file) in code_fnames
         ]
         return code_desc_ch
 
     @staticmethod
-    def _code_desc_ch_detail(detail: Detail, code_desc: List[CodeDescItemResult]):
-        code_fnames = [
-            c.file
+    def _code_desc_in_detail(detail: Detail, code_desc: List[CodeDescItemResult]):
+        code_fnames = {
+            __class__.strip_vsuff(c.file)
             for u in detail.units
             for c in u.codes
-        ]
-        code_fname_set = set(code_fnames)
+        }
         code_desc_ch = [
             d for d in code_desc 
-            if d.file in code_fname_set
+            if __class__.strip_vsuff(d.file) in code_fnames
         ]
         return code_desc_ch
 
@@ -202,7 +206,7 @@ class BookCheckOrchestrator(BookMixin):
         if detail is None:
             logger.warn(f'[2] 细纲 {idx+1} 加载失败')
             return
-        code_desc_ch = self._code_desc_ch_outline(outline_chs[idx], code_desc)
+        code_desc_ch = self._code_desc_in_outline(outline_chs[idx], code_desc)
         total_funcs = self._code_descs_total_funcs(code_desc_ch)
 
         for _ in range(self.args.check):
@@ -250,7 +254,7 @@ class BookCheckOrchestrator(BookMixin):
         if not body:
             logger.warn(f'[3] 正文 {idx+1} 加载失败')
             return
-        code_desc_ch = self._code_desc_ch_detail(detail, code_desc)
+        code_desc_ch = self._code_desc_in_detail(detail, code_desc)
         body = self.agent.gen_body(idx, detail, outline_chs, code_desc_ch)
 
         # 校验正文
@@ -530,7 +534,7 @@ class BookOrchestrator(BookMixin):
         if detail is not None:
             return idx, detail
         
-        code_desc_ch = self._code_desc_ch_outline(outline_chs[idx], code_desc)
+        code_desc_ch = self._code_desc_in_outline(outline_chs[idx], code_desc)
         total_funcs = self._code_descs_total_funcs(code_desc_ch)
         outline_curr = outline_chs[idx]
         outline_prev = None if idx == 0 else outline_chs[idx - 1] 
@@ -603,7 +607,7 @@ class BookOrchestrator(BookMixin):
         body = read_text(body_fname)
         if body: return idx, body
         
-        code_desc_ch = self._code_desc_ch_detail(detail, code_desc)
+        code_desc_ch = self._code_desc_in_detail(detail, code_desc)
         body = self.agent.gen_body(idx, detail, outline_chs, code_desc_ch)
 
         # 校验正文
