@@ -110,12 +110,11 @@ class BookMixin:
         code_desc: List[CodeDescItem],    
     ):
         code_fnames = {
-            __class__.strip_vsuff(f) 
-            for f in part.files
+            f for f in part.files
         }
         return [
             d for d in code_desc 
-            if __class__.strip_vsuff(d.file) in code_fnames
+            if d.file in code_fnames
         ]
 
 
@@ -125,13 +124,12 @@ class BookMixin:
         code_desc: List[CodeDescItem]
     ) -> List[CodeDescItem]:
         code_fnames = {
-            __class__.strip_vsuff(f) 
-            for pt in outline.nodes
+            f for pt in outline.nodes
             for f in pt.src
         }
         code_desc_ch = [
             d for d in code_desc 
-            if __class__.strip_vsuff(d.file) in code_fnames
+            if d.file in code_fnames
         ]
         return code_desc_ch
 
@@ -141,13 +139,13 @@ class BookMixin:
         code_desc: List[CodeDescItem]
     ) -> List[CodeDescItem]:
         code_fnames = {
-            __class__.strip_vsuff(c.file)
+            c.file
             for u in detail.units
             for c in u.codes
         }
         code_desc_ch = [
             d for d in code_desc 
-            if __class__.strip_vsuff(d.file) in code_fnames
+            if d.file in code_fnames
         ]
         return code_desc_ch
 
