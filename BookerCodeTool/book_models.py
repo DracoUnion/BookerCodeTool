@@ -1,61 +1,61 @@
 from pydantic import BaseModel, field_validator, parse_obj_as
 from typing import *
 
-class PartClusResult(BaseModel):
+class PartClus(BaseModel):
     no: int
     title: str
     files: List[str]
 
-class FuncExtResult(BaseModel):
+class FuncExt(BaseModel):
     name: str
     desc: str  
     code: List[str]
     line: str
 
-class ClsExtResult(BaseModel):
+class ClsExt(BaseModel):
     name: str
     desc: str
-    methods: List[FuncExtResult]
+    methods: List[FuncExt]
 
-class ClsFuncExtResult(BaseModel):
+class ClsFuncExt(BaseModel):
     desc: str
-    classes: List[ClsExtResult]
-    funcs: List[FuncExtResult]
+    classes: List[ClsExt]
+    funcs: List[FuncExt]
 
-class CodeDescItemResult(ClsFuncExtResult):
+class CodeDescItem(ClsFuncExt):
     file: str
 
-class OutlineNodeResult(BaseModel):
+class OutlineNode(BaseModel):
     no: int
     name: str
     desc: str
     src: List[str]
 
 
-class OutlineChapterResult(BaseModel):
+class OutlineChapter(BaseModel):
     no: int
     name: str
     desc: str
-    nodes: List[OutlineNodeResult]
+    nodes: List[OutlineNode]
 
-class OutlinePartResult(PartClusResult):
-    chapters: List[OutlineChapterResult]
+class OutlinePart(PartClus):
+    chapters: List[OutlineChapter]
 
-class SrcAnlsDetailCodeResult(BaseModel):
+class SrcAnlsCode(BaseModel):
     file: str
     method_or_func: str
     line: str
 
-class SrcAnlsDetailUnitResult(BaseModel):
+class SrcAnlsUnit(BaseModel):
     no: int
     name: str
     points: List[str]
-    codes: List[SrcAnlsDetailCodeResult]
+    codes: List[SrcAnlsCode]
 
-class SrcAnlsDetailResult(BaseModel):
-    units: List[SrcAnlsDetailUnitResult]
+class SrcAnlsDetail(BaseModel):
+    units: List[SrcAnlsUnit]
 
-class RestDetailSummaryResult(BaseModel):
+class DetailSummary(BaseModel):
     concept: str
     desc: str
 
@@ -64,12 +64,12 @@ class RestDetailExerciseResult(BaseModel):
     title: str
     contents: List[str]
 
-class RestDetailResult(BaseModel):
+class RestDetail(BaseModel):
     learning_targets: List[str]
     code_map: List[str]
     life_analogy: List[str]
-    summary: List[RestDetailSummaryResult]
+    summary: List[DetailSummary]
     exercises: List[RestDetailExerciseResult]
 
-class Detail(SrcAnlsDetailResult, RestDetailResult):
+class Detail(SrcAnlsDetail, RestDetail):
     no: int

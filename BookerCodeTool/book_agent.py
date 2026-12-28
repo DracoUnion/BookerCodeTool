@@ -67,13 +67,13 @@ class BookAgent:
 
     def fix_parts(
         self, files: List[str],
-        parts: List[PartClusResult], problem: str
-    ) -> List[PartClusResult]:
+        parts: List[PartClus], problem: str
+    ) -> List[PartClus]:
         cache_fname = path.join(
             self.asset_dir,
             'part_fix_' + gen_objs_md5(parts, files, problem) + '.yaml'
         )
-        r = read_yaml_model(cache_fname, List[PartClusResult])
+        r = read_yaml_model(cache_fname, List[PartClus])
         if r: return r
         ques = render_prompt(
             PT_FIX_PMT,
@@ -82,7 +82,7 @@ class BookAgent:
             parts=json_dump_model(parts),
         )
         parse_output = lambda s: parse_obj_as(
-            List[PartClusResult],
+            List[PartClus],
             json_repair.loads(ext_code_block(s))
         )
         parts =  self.llm.ask_chatgpt_retry(
@@ -92,7 +92,7 @@ class BookAgent:
         for pt in parts:
             pt.files = expand_stars(pt.files, files)
         # 拆小超长部分：递归再聚类到 ≤ part_limit（与 cluster_parts 保持一致）
-        new_parts: List[PartClusResult] = []
+        new_parts: List[PartClus] = []
         for pt in parts:
             if len(pt.files) > self.args.part_limit:
                 new_parts += self.cluster_parts(pt.files)
@@ -104,12 +104,12 @@ class BookAgent:
         write_yaml_model(cache_fname, parts)
         return parts
 
-    def cluster_parts(self, files: List[str]) -> List[PartClusResult]:
+    def cluster_parts(self, files: List[str]) -> List[PartClus]:
         cache_fname = path.join(
             self.asset_dir,
             'part_' + gen_objs_md5(files) + '.yaml'
         )
-        r = read_yaml_model(cache_fname, List[PartClusResult])
+        r = read_yaml_model(cache_fname, List[PartClus])
         if r: return r
         ques = render_prompt(
             PT_CLUS_PMT, 
@@ -117,10 +117,10 @@ class BookAgent:
             limit=str(self.args.part_limit),
         )
         parse_output = lambda s: parse_obj_as(
-            List[PartClusResult],
+            List[PartClus],
             json_repair.loads(ext_code_block(s))
         )
-        parts: List[PartClusResult] = self.llm.ask_chatgpt_retry(
+        parts: List[PartClus] = self.llm.ask_chatgpt_retry(
             ques, self.model, self.args,
             parse_output=parse_output,
         )
@@ -129,7 +129,7 @@ class BookAgent:
         for pt in parts:
             pt.files = expand_stars(pt.files, files)
         # 检查每个部分是否超过大小
-        new_parts: List[PartClusResult] = []
+        new_parts: List[PartClus] = []
         for pt in parts:
             if len(pt.files) > self.args.part_limit:
                 new_parts += self.cluster_parts(pt.files)
@@ -142,14 +142,14 @@ class BookAgent:
         write_yaml_model(cache_fname, parts)
         return parts
 
-    def gen_code_desc(self, fname: str, code: str) -> List[ClsFuncExtResult]:
+    def gen_code_desc(self, fname: str, code: str) -> List[ClsFuncExt]:
         """根据源码提取类、方法和全局函数描述。
 
         每个分块产出一个独立的 ClsFuncExtResult，不再将多个分块合并为一个大包。
         相邻分块之间对重复符号（类名/函数名+行号）做去重。
         调用方可根据返回列表下标构造虚拟文件名 {fname}#{chunk_idx}。
         """
-        results: List[ClsFuncExtResult] = []
+        results: List[ClsFuncExt] = []
 
         def parse_output(s):
             data = json_repair.loads(ext_code_block(s))
@@ -177,7 +177,7 @@ class BookAgent:
                 else:
                     # 兜底：按 classes 数组处理
                     data = {"desc": "", "classes": items, "funcs": []}
-            return parse_obj_as(ClsFuncExtResult, data)
+            return parse_obj_as(ClsFuncExt, data)
 
         step = self.args.code_limit - self.args.code_overlap
         start_line = 1
@@ -189,14 +189,14 @@ class BookAgent:
                 self.asset_dir,
                 'code_desc_' + gen_objs_md5(fname, chunk) + '.yaml'
             )
-            chunk_res = read_yaml_model(cache_fname, ClsFuncExtResult)
+            chunk_res = read_yaml_model(cache_fname, ClsFuncExt)
             if not chunk_res:
                 ques = render_prompt(
                     CLS_FUNC_EXT_PMT,
                     fname=fname, code=chunk,
                     start_line=str(start_line)
                 )
-                chunk_res: ClsFuncExtResult = self.llm.ask_chatgpt_retry(
+                chunk_res: ClsFuncExt = self.llm.ask_chatgpt_retry(
                     ques, self.model, self.args,
                     parse_output=parse_output,
                 )
@@ -224,15 +224,15 @@ class BookAgent:
         return results
 
     def gen_outline(
-        self, fnames: List[str], code_desc: List[CodeDescItemResult], readme: str,
-    ) -> List[OutlineChapterResult]:
+        self, fnames: List[str], code_desc: List[CodeDescItem], readme: str,
+    ) -> List[OutlineChapter]:
         """根据项目结构和源码描述生成书籍大纲。"""
         fnames_li = '\n'.join(fnames)
         cache_fname = path.join(
             self.asset_dir,
             'outline_' + gen_objs_md5(fnames, code_desc, readme) + '.yaml'
         )
-        r = read_yaml_model(cache_fname, List[OutlineChapterResult])
+        r = read_yaml_model(cache_fname, List[OutlineChapter])
         if r: return r
         ques = render_prompt(
             OUTLINE_PMT,
@@ -241,10 +241,10 @@ class BookAgent:
             readme=readme,
         )
         parse_output = lambda s: parse_obj_as(
-            List[OutlineChapterResult],
+            List[OutlineChapter],
             json_repair.loads(ext_code_block(s))
         )
-        res: List[OutlineChapterResult] = self.llm.ask_chatgpt_retry(
+        res: List[OutlineChapter] = self.llm.ask_chatgpt_retry(
             ques, self.model, self.args,
             parse_output=parse_output,
         )
@@ -255,16 +255,16 @@ class BookAgent:
         return res
 
     def fix_outline(
-        self, outline: List[OutlineChapterResult], fnames: List[str],
-        code_desc: List[CodeDescItemResult], readme: str, problem: str,
-    ) -> List[OutlineChapterResult]:
+        self, outline: List[OutlineChapter], fnames: List[str],
+        code_desc: List[CodeDescItem], readme: str, problem: str,
+    ) -> List[OutlineChapter]:
         """校验大纲未覆盖所有文件时，补充缺少的源码文件重写大纲。"""
         fnames_li = '\n'.join(fnames)
         cache_fname = path.join(
             self.asset_dir,
             'outline_fix_' + gen_objs_md5(outline, fnames, code_desc, readme, problem) + '.yaml'
         )
-        r = read_yaml_model(cache_fname, List[OutlineChapterResult])
+        r = read_yaml_model(cache_fname, List[OutlineChapter])
         if r: return r
         ques = render_prompt(
             OUTLINE_FIX_PMT,
@@ -275,10 +275,10 @@ class BookAgent:
             problem=problem,
         )
         parse_output = lambda s: parse_obj_as(
-            List[OutlineChapterResult],
+            List[OutlineChapter],
             json_repair.loads(ext_code_block(s))
         )
-        res: List[OutlineChapterResult] = self.llm.ask_chatgpt_retry(
+        res: List[OutlineChapter] = self.llm.ask_chatgpt_retry(
             ques, self.model, self.args,
             parse_output=parse_output,
         )
@@ -290,17 +290,17 @@ class BookAgent:
 
     def gen_src_anls_detail(
         self, idx: int, 
-        outline_curr: OutlineChapterResult, 
-        outline_prev: OutlineChapterResult, 
-        outline_next: OutlineChapterResult, 
-        code_desc: List[CodeDescItemResult],
-    ) -> SrcAnlsDetailResult:
+        outline_curr: OutlineChapter, 
+        outline_prev: OutlineChapter, 
+        outline_next: OutlineChapter, 
+        code_desc: List[CodeDescItem],
+    ) -> SrcAnlsDetail:
         """生成第 idx 章细纲的源码解析部分。"""
         cache_fname = path.join(
             self.asset_dir,
             'detail_src_' + gen_objs_md5(idx, outline_curr, code_desc) + '.yaml'
         )
-        r = read_yaml_model(cache_fname, SrcAnlsDetailResult)
+        r = read_yaml_model(cache_fname, SrcAnlsDetail)
         if r: return r
         ques = render_prompt(
             SRC_ANLS_DETAIL_PMT,
@@ -310,10 +310,10 @@ class BookAgent:
             outline_next=json_dump_model(outline_next),
             code_desc=json_dump_model(code_desc),
         )
-        parse_output = lambda s: SrcAnlsDetailResult(
+        parse_output = lambda s: SrcAnlsDetail(
             **json_repair.loads(ext_code_block(s))
         )
-        res: SrcAnlsDetailResult = self.llm.ask_chatgpt_retry(
+        res: SrcAnlsDetail = self.llm.ask_chatgpt_retry(
             ques, self.model, self.args,
             parse_output=parse_output,
         )
@@ -323,17 +323,17 @@ class BookAgent:
     def gen_rest_detail(
         self, idx: int, 
         detail: Detail, 
-        outline_curr: OutlineChapterResult, 
-        outline_prev: OutlineChapterResult, 
-        outline_next: OutlineChapterResult, 
-        code_desc: List[CodeDescItemResult],
-    ) -> RestDetailResult:
+        outline_curr: OutlineChapter, 
+        outline_prev: OutlineChapter, 
+        outline_next: OutlineChapter, 
+        code_desc: List[CodeDescItem],
+    ) -> RestDetail:
         """生成第 idx 章细纲的剩余部分（学习目标、类比、练习等）。"""
         cache_fname = path.join(
             self.asset_dir,
             'detail_rest_' + gen_objs_md5(idx, detail, outline_curr, code_desc) + '.yaml'
         )
-        r = read_yaml_model(cache_fname, RestDetailResult)
+        r = read_yaml_model(cache_fname, RestDetail)
         if r: return r
         ques = render_prompt(
             REST_DETAIL_PMT,
@@ -344,7 +344,7 @@ class BookAgent:
             i=str(idx + 1),
             code_desc=json_dump_model(code_desc),
         )
-        parse_output = lambda s: RestDetailResult(
+        parse_output = lambda s: RestDetail(
             **json_repair.loads(ext_code_block(s))
         )
         res = self.llm.ask_chatgpt_retry(
@@ -356,10 +356,10 @@ class BookAgent:
 
     def fix_detail(
         self, idx: int, detail: Detail, 
-        outline_curr: OutlineChapterResult, 
-        outline_prev: OutlineChapterResult, 
-        outline_next: OutlineChapterResult, 
-        code_desc: List[CodeDescItemResult], 
+        outline_curr: OutlineChapter, 
+        outline_prev: OutlineChapter, 
+        outline_next: OutlineChapter, 
+        code_desc: List[CodeDescItem], 
         problem: str,
     ) -> Detail:
         """校验细纲未覆盖所有函数时，补充缺少的函数重写细纲。"""
@@ -392,8 +392,8 @@ class BookAgent:
     def gen_body(
         self, idx: int, 
         detail: Detail, 
-        outline_chs: List[OutlineChapterResult], 
-        code_desc: List[CodeDescItemResult],
+        outline_chs: List[OutlineChapter], 
+        code_desc: List[CodeDescItem],
     ) -> str:
         """根据大纲和细纲生成第 idx 章正文。"""
         cache_fname = path.join(
@@ -438,7 +438,7 @@ class BookAgent:
         detail: Detail,
         body: str,
         comment: str,
-        code_desc: List[CodeDescItemResult],
+        code_desc: List[CodeDescItem],
     ) -> str:
         """根据修改意见和对应源码修改正文。"""
         cache_fname = path.join(

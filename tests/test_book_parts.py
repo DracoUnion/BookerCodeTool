@@ -11,7 +11,7 @@ import unittest
 from argparse import Namespace
 
 from BookerCodeTool.book_agent import BookAgent
-from BookerCodeTool.book_models import PartClusResult
+from BookerCodeTool.book_models import PartClus
 
 
 def make_args(part_limit=150):
@@ -50,7 +50,7 @@ class TestFixPartsSplit(unittest.TestCase):
         """确定性替代 cluster_parts：按 limit 顺序切片，不经过 LLM。"""
         limit = self.agent.args.part_limit
         return [
-            PartClusResult(no=k + 1, title='c%d' % k,
+            PartClus(no=k + 1, title='c%d' % k,
                            files=fnames[k * limit:(k + 1) * limit])
             for k in range(math.ceil(len(fnames) / limit))
         ]
@@ -60,7 +60,7 @@ class TestFixPartsSplit(unittest.TestCase):
         # 让 fix 的 LLM 调用返回一个超长段；再用确定性切分替代递归的 cluster_parts
         self.agent.llm.ask_chatgpt_retry = (
             lambda ques, model, args, parse_output=None, **kw:
-            [PartClusResult(no=1, title='big', files=list(files))])
+            [PartClus(no=1, title='big', files=list(files))])
         self.agent.cluster_parts = self._fake_splitter
 
         out = self.agent.fix_parts(files, [], 'problem')
@@ -77,7 +77,7 @@ class TestFixPartsSplit(unittest.TestCase):
         files = ['g%d' % i for i in range(100)]    # 单段 100 ≤ limit 150
         self.agent.llm.ask_chatgpt_retry = (
             lambda ques, model, args, parse_output=None, **kw:
-            [PartClusResult(no=1, title='small', files=list(files))])
+            [PartClus(no=1, title='small', files=list(files))])
         self.agent.cluster_parts = self._fake_splitter
 
         out = self.agent.fix_parts(files, [], 'problem')

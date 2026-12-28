@@ -39,8 +39,8 @@ class BookMixin:
 
     @staticmethod
     def _outline_check_problem(
-        outline: List[OutlineChapterResult],
-        part: PartClusResult,
+        outline: List[OutlineChapter],
+        part: PartClus,
     ):
         part_fnames = part.files
         outline_fnames = [
@@ -62,7 +62,7 @@ class BookMixin:
 
     @staticmethod
     def _part_check_problem(
-        parts:List[PartClusResult], 
+        parts:List[PartClus], 
         total_fnames: List[str]
     ):   
         total_fnames = set(total_fnames)
@@ -105,7 +105,23 @@ class BookMixin:
         return name.rsplit('#', 1)[0] if '#' in name else name
 
     @staticmethod
-    def _code_desc_in_outline(outline: OutlineChapterResult, code_desc: List[CodeDescItemResult]):
+    def _code_desc_in_part(
+        part: PartClus,
+        
+    ):
+        part_fnames = part.files
+        part_fnames_set = set(part_fnames)
+        part_code_desc = [
+            d for d in code_desc 
+            if d.file in part_fnames_set
+        ]
+
+
+    @staticmethod
+    def _code_desc_in_outline(
+        outline: OutlineChapter, 
+        code_desc: List[CodeDescItem]
+    ) -> List[CodeDescItem]:
         code_fnames = {
             __class__.strip_vsuff(f) 
             for pt in outline.nodes
@@ -118,7 +134,10 @@ class BookMixin:
         return code_desc_ch
 
     @staticmethod
-    def _code_desc_in_detail(detail: Detail, code_desc: List[CodeDescItemResult]):
+    def _code_desc_in_detail(
+        detail: Detail, 
+        code_desc: List[CodeDescItem]
+    ) -> List[CodeDescItem]:
         code_fnames = {
             __class__.strip_vsuff(c.file)
             for u in detail.units
@@ -151,7 +170,7 @@ class BookMixin:
 
     @staticmethod
     def _code_descs_total_funcs(
-        code_descs: List[CodeDescItemResult],
+        code_descs: List[CodeDescItem],
     ) -> List[str]:
         total_funcs = [
             d.file + ':' + fn.name
@@ -197,8 +216,8 @@ class BookCheckOrchestrator(BookMixin):
     def _tr_check_detail(
         self, 
         detail_fname: str, 
-        outline_chs: List[OutlineChapterResult],
-        code_desc: List[CodeDescItemResult],
+        outline_chs: List[OutlineChapter],
+        code_desc: List[CodeDescItem],
     ):
         idx = int(re.search(r'detail_(\d+)\.yaml', detail_fname).group(1)) - 1
         logger.warn(f'[2] 校验细纲 {idx+1}')
@@ -221,8 +240,8 @@ class BookCheckOrchestrator(BookMixin):
 
     def _check_detail(
         self,
-        outline_chs: List[OutlineChapterResult],
-        code_desc: List[CodeDescItemResult],
+        outline_chs: List[OutlineChapter],
+        code_desc: List[CodeDescItem],
     ):
         logger.info('[2] 校验细纲')
         detail_fnames = [
@@ -244,9 +263,9 @@ class BookCheckOrchestrator(BookMixin):
     def _tr_check_body(
         self,
         body_fname: str,
-        outline_chs: List[OutlineChapterResult], 
+        outline_chs: List[OutlineChapter], 
         detail: Detail, 
-        code_desc: List[CodeDescItemResult],
+        code_desc: List[CodeDescItem],
     ):
         idx = int(re.search(r'article_(\d+)\.md', body_fname).group(1)) - 1
         logger.info(f'[3] 校验正文 {idx+1}')
@@ -271,8 +290,8 @@ class BookCheckOrchestrator(BookMixin):
 
     def _check_body(
         self,
-        outline_chs: List[OutlineChapterResult], 
-        code_desc: List[CodeDescItemResult],
+        outline_chs: List[OutlineChapter], 
+        code_desc: List[CodeDescItem],
     ):
         logger.info('[3] 校验正文')
         body_fnames = [
@@ -301,7 +320,7 @@ class BookCheckOrchestrator(BookMixin):
 
     def run(self):
         outline_fname = path.join(self.asset_dir, 'outline.yaml')
-        outline = read_yaml_model(outline_fname, List[OutlinePartResult])
+        outline = read_yaml_model(outline_fname, List[OutlinePart])
         if outline is None:
             logger.fatal(f'[1] 大纲加载失败')
             return
@@ -311,9 +330,9 @@ class BookCheckOrchestrator(BookMixin):
             for f in os.listdir(self.asset_dir)
             if re.search(r'_desc\.yaml$', f)
         ]
-        code_desc: List[CodeDescItemResult] = []
+        code_desc: List[CodeDescItem] = []
         for f in code_desc_fnames:
-            desc_list = read_yaml_model(f, List[CodeDescItemResult])
+            desc_list = read_yaml_model(f, List[CodeDescItem])
             if desc_list:
                 code_desc.extend(desc_list)
         if not code_desc:
@@ -375,13 +394,13 @@ class BookOrchestrator(BookMixin):
 
     # ── 步骤 2：生成源码文件描述 ──────────────────────────
 
-    def _tr_gen_code_desc(self, fname: str, idx: int) -> Tuple[int, List[CodeDescItemResult]]:
+    def _tr_gen_code_desc(self, fname: str, idx: int) -> Tuple[int, List[CodeDescItem]]:
         logger.info(f'[2] 生成描述 {fname}')
         desc_fname = path.join(
             self.asset_dir,
             fname.replace('/', '----') + '_desc.yaml'
         )
-        desc_list = read_yaml_model(desc_fname, List[CodeDescItemResult])
+        desc_list = read_yaml_model(desc_fname, List[CodeDescItem])
         if desc_list is None:
             code = self._read_code(fname)
             chunk_results = self.agent.gen_code_desc(fname, code)
@@ -392,15 +411,15 @@ class BookOrchestrator(BookMixin):
                 else:
                     virtual_fname = f'{fname}#{chunk_idx}'
                 desc_list.append(
-                    CodeDescItemResult(file=virtual_fname, **chunk_res.dict())
+                    CodeDescItem(file=virtual_fname, **chunk_res.dict())
                 )
             write_yaml_model(desc_fname, desc_list)
         return idx, desc_list
 
-    def step_gen_code_desc(self, fnames: List[str]) -> List[CodeDescItemResult]:
+    def step_gen_code_desc(self, fnames: List[str]) -> List[CodeDescItem]:
         logger.info('[2] 生成源码文件描述')
         # 扁平化后的虚拟文件元数据列表：[CodeDescItemResult(file='a.py#0', ...), ...]
-        code_desc: List[CodeDescItemResult] = []
+        code_desc: List[CodeDescItem] = []
 
         def res_callback(tpl):
             idx, desc_list = tpl
@@ -422,12 +441,12 @@ class BookOrchestrator(BookMixin):
     ):
         logger.info('[3] 划分部分')
         part_clus_fname = path.join(self.asset_dir, 'parts.yaml')
-        parts = read_yaml_model(part_clus_fname, List[PartClusResult])
+        parts = read_yaml_model(part_clus_fname, List[PartClus])
         if parts is not None:
             return parts
 
         if len(fnames) <= self.args.chapter_limit:
-            parts = [PartClusResult(no=1, title='全书', files=fnames)]
+            parts = [PartClus(no=1, title='全书', files=fnames)]
             write_yaml_model(part_clus_fname, parts)
             return parts
         
@@ -449,9 +468,9 @@ class BookOrchestrator(BookMixin):
 
     def _tr_gen_outline(
         self, idx: int,
-        part: PartClusResult, 
-        code_desc: List[CodeDescItemResult],
-    ) -> Tuple[int, List[OutlineChapterResult]]:
+        part: PartClus, 
+        code_desc: List[CodeDescItem],
+    ) -> Tuple[int, List[OutlineChapter]]:
         logger.info(f'[3] 生成大纲 {idx+1}')
         part_fnames = part.files
         part_fnames_set = set(part_fnames)
@@ -477,15 +496,15 @@ class BookOrchestrator(BookMixin):
 
     def step_gen_outline(
         self, 
-        parts: List[PartClusResult],
-        code_desc: List[CodeDescItemResult],
-    ) -> List[OutlinePartResult]:
+        parts: List[PartClus],
+        code_desc: List[CodeDescItem],
+    ) -> List[OutlinePart]:
         logger.info('[3] 生成大纲')
         outline_fname = path.join(self.asset_dir, 'outline.yaml')
-        outline = read_yaml_model(outline_fname, List[OutlinePartResult])
+        outline = read_yaml_model(outline_fname, List[OutlinePart])
         if outline is None:
             outline = [
-                OutlinePartResult(**pt.dict(), chapters=[]) 
+                OutlinePart(**pt.dict(), chapters=[]) 
                 for pt in parts
             ]
             write_yaml_model(outline_fname, outline)
@@ -520,9 +539,9 @@ class BookOrchestrator(BookMixin):
 
     def _tr_gen_detail(
         self, 
-        outline_chs: List[OutlineChapterResult], 
+        outline_chs: List[OutlineChapter], 
         idx: int,
-        code_desc: List[CodeDescItemResult],
+        code_desc: List[CodeDescItem],
     ) -> Tuple[int, Detail]:
         logger.info(f'[4] 编写第{idx+1}章细纲')
 
@@ -569,8 +588,8 @@ class BookOrchestrator(BookMixin):
         return idx, detail
 
     def step_gen_details(
-        self, outline_chs: List[OutlineChapterResult],
-        code_desc: List[CodeDescItemResult],
+        self, outline_chs: List[OutlineChapter],
+        code_desc: List[CodeDescItem],
     ) -> List[Detail]:
         logger.info('[4] 生成细纲')
         l = len(str(len(outline_chs)))
@@ -596,7 +615,7 @@ class BookOrchestrator(BookMixin):
         self, 
         outline_chs, 
         detail: Detail, 
-        code_desc: List[CodeDescItemResult],
+        code_desc: List[CodeDescItem],
         idx: int,
     ) -> Tuple[int, str]:
         logger.info(f'[5] 编写第{idx+1}章正文')
@@ -628,7 +647,7 @@ class BookOrchestrator(BookMixin):
 
     def step_gen_bodies(
         self, outline_chs, details: List[Detail],
-        code_desc: List[CodeDescItemResult],
+        code_desc: List[CodeDescItem],
     ) -> List[str]:
         logger.info('[5] 生成正文')
         l = len(str(len(outline_chs)))
