@@ -107,13 +107,15 @@ class BookMixin:
     @staticmethod
     def _code_desc_in_part(
         part: PartClus,
-        
+        code_desc: List[CodeDescItem],    
     ):
-        part_fnames = part.files
-        part_fnames_set = set(part_fnames)
-        part_code_desc = [
+        code_fnames = {
+            __class__.strip_vsuff(f) 
+            for f in part.files
+        }
+        return [
             d for d in code_desc 
-            if d.file in part_fnames_set
+            if __class__.strip_vsuff(d.file) in code_fnames
         ]
 
 
