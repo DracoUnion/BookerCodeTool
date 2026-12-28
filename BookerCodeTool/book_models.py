@@ -41,25 +41,25 @@ class OutlineChapter(BaseModel):
 class OutlinePart(PartClus):
     chapters: List[OutlineChapter]
 
-class SrcAnlsCode(BaseModel):
+class DetailCode(BaseModel):
     file: str
     method_or_func: str
     line: str
 
-class SrcAnlsUnit(BaseModel):
+class DetailUnit(BaseModel):
     no: int
     name: str
     points: List[str]
-    codes: List[SrcAnlsCode]
+    codes: List[DetailCode]
 
 class SrcAnlsDetail(BaseModel):
-    units: List[SrcAnlsUnit]
+    units: List[DetailUnit]
 
 class DetailSummary(BaseModel):
     concept: str
     desc: str
 
-class RestDetailExerciseResult(BaseModel):
+class DetailExercise(BaseModel):
     no: int
     title: str
     contents: List[str]
@@ -69,7 +69,7 @@ class RestDetail(BaseModel):
     code_map: List[str]
     life_analogy: List[str]
     summary: List[DetailSummary]
-    exercises: List[RestDetailExerciseResult]
+    exercises: List[DetailExercise]
 
 class Detail(SrcAnlsDetail, RestDetail):
     no: int
