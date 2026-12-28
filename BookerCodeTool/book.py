@@ -474,14 +474,9 @@ class BookOrchestrator(BookMixin):
         code_desc: List[CodeDescItem],
     ) -> Tuple[int, List[OutlineChapter]]:
         logger.info(f'[3] 生成大纲 {idx+1}')
-        part_fnames = part.files
-        part_fnames_set = set(part_fnames)
-        part_code_desc = [
-            d for d in code_desc 
-            if d.file in part_fnames_set
-        ]
+        part_code_desc = self._code_desc_in_part(part, code_desc)
         readme = open(path.join(self.args.dir, 'README.md'), encoding='utf8', errors='ignore').read()
-        outline = self.agent.gen_outline(part_fnames, part_code_desc, readme)
+        outline = self.agent.gen_outline(part.files, part_code_desc, readme)
 
         # 校验源码文件完整覆盖
         for _ in range(self.args.check):
@@ -491,7 +486,7 @@ class BookOrchestrator(BookMixin):
                 break
             logger.warn(f'[3] 大纲 {idx+1} 校验未通过：\n{prob}')
             outline = self.agent.fix_outline(
-                outline, part_fnames, part_code_desc, readme,
+                outline, part.files, part_code_desc, readme,
                 prob,
             )
         return idx, outline
