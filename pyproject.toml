@@ -29,7 +29,7 @@ classifiers = [
     "Topic :: Text Processing :: Markup :: HTML",
     "Topic :: Utilities",
 ]
-keywords = ["code", "文档", "document", "书籍", "book", "逆向", "re", "IDA"]
+keywords = ["code", "文档", "document", "书籍", "book"]
 requires-python = ">=3.6"
 dependencies = [
     "openai",
@@ -43,12 +43,6 @@ dependencies = [
     "tqdm",
     "pyturndown",
     "ctx-compact",
-]
-
-[project.optional-dependencies]
-re = [
-    "idapro",
-    "x64dbg-automate",
 ]
 
 [project.urls]
